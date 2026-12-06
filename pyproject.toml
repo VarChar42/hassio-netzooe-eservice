@@ -1,6 +1,6 @@
 [project]
 name = "hassio-netzooe-eservice"
-version = "3.0.0"
+version = "3.1.0"
 requires-python = ">=3.13"
 
 [tool.pytest.ini_options]
