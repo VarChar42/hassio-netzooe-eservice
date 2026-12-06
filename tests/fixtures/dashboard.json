@@ -2,64 +2,72 @@
   "businessPartners": [
     {
       "type": "PERSON",
-      "businessPartnerNumber": "1000000001",
-      "entity": {
-        "type": "person",
-        "fullname": "Max Mustermann"
-      },
-      "mobileMissing": false,
-      "mobileVerified": true,
-      "ecommunicationActive": true,
-      "ecommunicationInactive": false,
-      "ecommunicationStatus": "ACTIVE",
-      "email": "max@example.com"
+      "businessPartnerNumber": "1000000001"
     }
   ],
-  "contractAccounts": [
+  "podList": [
     {
-      "contractAccountNumber": "200100000001",
-      "businessPartnerNumber": "1000000001",
-      "active": true,
-      "description": "Max Mustermann",
-      "address": "4020 Linz, Musterstraße 1",
-      "contracts": [
-        {
-          "contractNumber": "3000000001",
-          "meterPointAdministrationNumber": "AT0030000000000000000000000100001",
-          "branch": "STROM",
-          "active": true,
-          "scaleType": "EEG 7ngem",
-          "powerGenerationUnit": false,
-          "moveInDate": "2019-12-03",
-          "moveOutDate": "9999-12-31"
-        }
-      ],
-      "numberOfContracts": 1,
-      "branch": "STROM"
+      "address": {
+        "street": "Musterstraße",
+        "housenumber": "1",
+        "postcode": "4020",
+        "city": "Linz",
+        "country": "AUSTRIA"
+      },
+      "pod": "AT0030000000000000000000000100001",
+      "partnerId": "1000000001",
+      "displayName": null,
+      "podDescription": "Max Mustermann",
+      "moveinDate": "2019-12-03",
+      "moveoutDate": "9999-12-31",
+      "generation": false,
+      "branch": "STROM",
+      "podActive": true,
+      "scaletype": "EEG 7ngem",
+      "activeContractId": "3000000001"
     },
     {
-      "contractAccountNumber": "200100000099",
-      "businessPartnerNumber": "1000000001",
-      "active": false,
-      "description": "Max Mustermann",
-      "address": "4020 Linz, Musterstraße 1",
-      "contracts": [
-        {
-          "contractNumber": "3000000001",
-          "meterPointAdministrationNumber": "AT0030000000000000000000000100001",
-          "branch": "STROM",
-          "active": true,
-          "scaleType": "EEG 7ngem",
-          "powerGenerationUnit": false,
-          "moveInDate": "2019-12-03",
-          "moveOutDate": "9999-12-31"
-        }
-      ],
-      "numberOfContracts": 1,
-      "branch": "STROM"
+      "address": {
+        "street": "Musterstraße",
+        "housenumber": "1",
+        "postcode": "4020",
+        "city": "Linz",
+        "country": "AUSTRIA"
+      },
+      "pod": "AT0030000000000000000000000100002",
+      "partnerId": "1000000001",
+      "displayName": null,
+      "podDescription": "Max Mustermann",
+      "moveinDate": "2019-12-03",
+      "moveoutDate": "9999-12-31",
+      "generation": false,
+      "branch": "STROM",
+      "podActive": true,
+      "scaletype": "EEG 7ngem",
+      "activeContractId": "3000000002"
+    },
+    {
+      "address": {
+        "street": "Musterstraße",
+        "housenumber": "1",
+        "postcode": "4020",
+        "city": "Linz",
+        "country": "AUSTRIA"
+      },
+      "pod": "AT0030000000000000000000000100009",
+      "partnerId": "1000000001",
+      "displayName": null,
+      "podDescription": "Max Mustermann",
+      "moveinDate": "2019-12-03",
+      "moveoutDate": "9999-12-31",
+      "generation": false,
+      "branch": "STROM",
+      "podActive": false,
+      "scaletype": "EEG 7ngem",
+      "activeContractId": "3000000001"
     }
   ],
-  "totalNumberOfContractAccounts": 2,
-  "totalNumberOfStromPods": 1,
+  "totalNumberOfPods": 3,
+  "totalNumberOfStromPods": 3,
   "displaySearch": false
 }

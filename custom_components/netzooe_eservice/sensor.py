@@ -235,7 +235,7 @@ ACCOUNT_SENSORS: tuple[AccountSensorDescription, ...] = (
         translation_key="next_installment_date",
         device_class=SensorDeviceClass.DATE,
         value_fn=lambda a: a.installment.next_due_date if a.installment else None,
-        exists_fn=lambda a: a.installment is not None,
+        exists_fn=lambda a: a.installment is not None and a.installment.next_due_date is not None,
     ),
 )
 

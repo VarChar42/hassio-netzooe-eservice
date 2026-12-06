@@ -1,0 +1,118 @@
+{
+  "address": {
+    "street": "Musterstraße",
+    "housenumber": "1",
+    "postcode": "4020",
+    "city": "Linz",
+    "country": "AUSTRIA"
+  },
+  "meterPointAdministrationNumber": "AT0030000000000000000000000100002",
+  "description": "Max Mustermann",
+  "active": true,
+  "scaleType": "EEG 7ngem",
+  "businessPartnerNumber": "1000000001",
+  "actualMeter": "1234567",
+  "generation": false,
+  "branch": "STROM",
+  "supplier": {
+    "id": "AT000001",
+    "name": "Musterstrom GmbH"
+  },
+  "suppSmartType": "ADVANCED_SMART_METER",
+  "smartMeterTypeName": "Smart Meter Viertelstundenwerte",
+  "contracts": [
+    {
+      "contractNumber": "3000000002",
+      "active": true,
+      "moveinDate": "2019-12-03T00:00:00",
+      "moveoutDate": "9999-12-31T00:00:00",
+      "pod": "AT0030000000000000000000000100002",
+      "contractAccount": {
+        "contractAccountNumber": "200100000001",
+        "active": true,
+        "installmentAgreement": [
+          {
+            "currentAmount": 95.0,
+            "cycle": "MONTHLY",
+            "beginDate": "2026-08-01",
+            "endDate": "2027-07-31"
+          }
+        ]
+      },
+      "lastReadings": {
+        "newReadingPossible": false
+      },
+      "lastReadingsResult": {
+        "values": [
+          {
+            "meternumber": "1234567",
+            "equipmentnumber": "000000000010000001",
+            "registernumber": "005",
+            "integerPlaces": 6,
+            "decimalPlaces": 3,
+            "referenceNumber": "2.8.1",
+            "caloricValue": 0.0,
+            "additionalValue": 0.0,
+            "oldResult": {
+              "integerPlaces": 0,
+              "decimalPlaces": 0.0,
+              "plausible": true,
+              "readingValue": 0.0
+            },
+            "newResult": {
+              "timestamp": "2026-10-17T00:15:00",
+              "readingValue": 4100.5
+            },
+            "calculatedConsumption": 0.0,
+            "unitForCalculatedConsumption": "KWH",
+            "relevantConsumption": 0.0,
+            "monthlyPeakReading": false
+          },
+          {
+            "meternumber": "1234567",
+            "equipmentnumber": "000000000010000001",
+            "registernumber": "006",
+            "integerPlaces": 6,
+            "decimalPlaces": 3,
+            "referenceNumber": "2.8.2",
+            "caloricValue": 0.0,
+            "additionalValue": 0.0,
+            "oldResult": {
+              "integerPlaces": 0,
+              "decimalPlaces": 0.0,
+              "plausible": true,
+              "readingValue": 0.0
+            },
+            "newResult": {
+              "timestamp": "2026-10-17T00:15:00",
+              "readingValue": 900.25
+            },
+            "calculatedConsumption": 0.0,
+            "unitForCalculatedConsumption": "KWH",
+            "relevantConsumption": 0.0,
+            "monthlyPeakReading": false
+          }
+        ],
+        "newReadingPossible": false
+      },
+      "newReadingPossible": false
+    }
+  ],
+  "consumptions": [],
+  "trends": [],
+  "podMessages": {
+    "partnerMessages": []
+  },
+  "energyCommunityData": {
+    "status": "INACTIVE",
+    "timeslices": [],
+    "energyCommunityActive": false
+  },
+  "trafficLightColor": "GREEN",
+  "nonSmart": true,
+  "smartMeterActive": false,
+  "loadProfileActive": false,
+  "availableProfileTypes": [
+    "ACTIVE_CURRENT"
+  ]
+}

@@ -71,15 +71,33 @@ async def test_reauth(hass: HomeAssistant, mock_client: AsyncMock, mock_entry: M
     assert result["step_id"] == "reauth_confirm"
 
     mock_client.login.side_effect = NetzOoeAuthError
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"password": "bad"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"username": USERNAME, "password": "bad"}
+    )
     assert result["errors"] == {"base": "invalid_auth"}
 
     mock_client.login.side_effect = None
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"password": "new"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"username": " max@example.com ", "password": "new"}
+    )
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
-    assert mock_entry.data["password"] == "new"
+    assert mock_entry.data == {"username": "max@example.com", "password": "new"}
+    assert mock_entry.unique_id == mock_entry.title == "max@example.com"
+
+
+async def test_reauth_duplicate(
+    hass: HomeAssistant, mock_client: AsyncMock, mock_entry: MockConfigEntry
+) -> None:
+    mock_entry.add_to_hass(hass)
+    MockConfigEntry(domain=DOMAIN, unique_id="other@example.com", data={}).add_to_hass(hass)
+    result = await mock_entry.start_reauth_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"username": "other@example.com", "password": "new"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
 
 
 async def test_options(hass: HomeAssistant, mock_client: AsyncMock, mock_entry: MockConfigEntry) -> None:

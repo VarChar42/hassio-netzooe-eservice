@@ -10,19 +10,23 @@ from custom_components.netzooe_eservice.models import (
     latest_community_value,
     parse_account,
     parse_dashboard,
-    parse_meters,
+    parse_meter,
 )
 
 from .conftest import MPAN, MPAN_FEED_IN, load_fixture
 
 
 def _meters():
-    raw = load_fixture("contract_account")
-    return {m.id: m for m in parse_meters(raw, parse_account(raw))}
+    meters = {}
+    for name in ("pod_detail", "pod_detail_feed_in"):
+        raw = load_fixture(name)
+        meter = parse_meter(raw, parse_account(raw))
+        meters[meter.id] = meter
+    return meters
 
 
-def test_dashboard_skips_inactive_accounts() -> None:
-    assert parse_dashboard(load_fixture("dashboard")) == ("1000000001", ["200100000001"])
+def test_dashboard_skips_inactive_pods() -> None:
+    assert parse_dashboard(load_fixture("dashboard")) == ("1000000001", [MPAN, MPAN_FEED_IN])
 
 
 def test_meters_keyed_by_metering_point() -> None:
@@ -57,12 +61,24 @@ def test_total_register_preferred_over_tariffs() -> None:
 
 
 def test_account() -> None:
-    account = parse_account(load_fixture("contract_account"))
+    account = parse_account(load_fixture("pod_detail"))
+    assert account.number == "200100000001"
     assert account.address == "Musterstraße 1, 4020 Linz"
     assert account.paperless is None
-    assert account.disconnection_notification is False
-    assert account.installment.next_due_date == date(2026, 11, 5)
-    assert len(account.invoices) == 2
+    assert account.installment.amount == 95.0
+    assert account.installment.next_due_date is None
+    assert account.invoices == []
+
+
+def test_meter_details() -> None:
+    meter = _meters()[MPAN]
+    assert meter.trend_current.value == 833.0
+    assert meter.trend_current.start == date(2026, 9, 17)
+    assert meter.yearly_current.value == 14225.62
+    assert meter.billing_total == 70867.0
+    assert meter.move_in_date == date(2019, 12, 3)
+    assert meter.traffic_light == "green"
+    assert [c.active for c in meter.energy_communities] == [True]
 
 
 def test_consumption_profile_uses_local_days() -> None:

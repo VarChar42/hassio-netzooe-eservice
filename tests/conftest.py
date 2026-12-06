@@ -52,7 +52,8 @@ def mock_client() -> Generator[AsyncMock]:
         client = client_cls.return_value
         client.get_dashboard.side_effect = lambda: load_fixture("dashboard")
         client.get_messages.side_effect = lambda: load_fixture("messages")
-        client.get_contract_account.side_effect = lambda bp, acc: load_fixture("contract_account")
+        pods = {MPAN: "pod_detail", MPAN_FEED_IN: "pod_detail_feed_in"}
+        client.get_pod_detail.side_effect = lambda pod: load_fixture(pods[pod])
         client.get_profile.side_effect = lambda account, mpan, kind, start, end, ec=None: profiles[kind]
         yield client
 

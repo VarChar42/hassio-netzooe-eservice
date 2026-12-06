@@ -48,10 +48,7 @@ def _state(hass: HomeAssistant, platform: str, unique_id: str):
         (f"{MPAN_FEED_IN}_feed_in_total", "5000.75"),
         (f"{MPAN_FEED_IN}_register_2.8.1", "4100.5"),
         (f"{MPAN_FEED_IN}_register_2.8.2", "900.25"),
-        (f"{ACCOUNT}_last_invoice_amount", "389.1"),
-        (f"{ACCOUNT}_last_invoice_date", "2026-07-15"),
         (f"{ACCOUNT}_installment_amount", "95.0"),
-        (f"{ACCOUNT}_next_installment_date", "2026-11-05"),
         ("1000000001_unread_messages", "1"),
     ],
 )
@@ -89,6 +86,8 @@ async def test_entity_selection(
     assert f"{MPAN_FEED_IN}_consumption_total" not in ids
     assert f"{MPAN_FEED_IN}_daily_consumption" not in ids
     assert f"{ACCOUNT}_paperless_billing" not in ids
+    assert f"{ACCOUNT}_last_invoice_amount" not in ids
+    assert f"{ACCOUNT}_next_installment_date" not in ids
     assert (
         entity_registry.async_get(
             entity_registry.async_get_entity_id("sensor", DOMAIN, f"{MPAN}_address")
@@ -108,11 +107,15 @@ async def test_devices_per_metering_point(
 async def test_new_meter_added_on_update(
     hass: HomeAssistant, setup: MockConfigEntry, mock_client: AsyncMock, freezer
 ) -> None:
-    raw = load_fixture("contract_account")
-    extra = raw["contracts"][0]
-    extra["pointOfDelivery"]["meterPointAdministrationNumber"] = "AT0030000000000000000000000100003"
-    extra["pointOfDelivery"]["meter"]["meterNumber"] = "7654321"
-    mock_client.get_contract_account.side_effect = lambda bp, acc: raw
+    new_pod = "AT0030000000000000000000000100003"
+    dashboard = load_fixture("dashboard")
+    dashboard["podList"].append(dict(dashboard["podList"][0], pod=new_pod))
+    extra = load_fixture("pod_detail")
+    extra["meterPointAdministrationNumber"] = new_pod
+    extra["actualMeter"] = "7654321"
+    pods = {MPAN: "pod_detail", MPAN_FEED_IN: "pod_detail_feed_in"}
+    mock_client.get_dashboard.side_effect = lambda: dashboard
+    mock_client.get_pod_detail.side_effect = lambda pod: extra if pod == new_pod else load_fixture(pods[pod])
 
     freezer.tick(3601)
     async_fire_time_changed(hass)

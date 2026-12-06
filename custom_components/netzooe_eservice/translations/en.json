@@ -3,23 +3,24 @@
     "step": {
       "user": {
         "title": "NetzOÖ eService",
-        "description": "Sign in with your NetzOÖ eService portal account.",
+        "description": "Sign in with the email address of your NetzOÖ eService account.",
         "data": {
-          "username": "Username",
+          "username": "Email",
           "password": "Password"
         }
       },
       "reauth_confirm": {
         "title": "Re-authenticate NetzOÖ eService",
-        "description": "The password for {username} is no longer valid. Please enter the current password.",
+        "description": "NetzOÖ eService rejected the stored credentials. Since December 2026 the portal requires your email address instead of the old username.",
         "data": {
+          "username": "Email",
           "password": "Password"
         }
       }
     },
     "error": {
       "cannot_connect": "Failed to connect to NetzOÖ eService",
-      "invalid_auth": "Invalid username or password",
+      "invalid_auth": "Invalid email or password",
       "unknown": "Unexpected error"
     },
     "abort": {

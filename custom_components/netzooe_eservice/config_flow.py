@@ -34,7 +34,9 @@ from .coordinator import NetzOoeConfigEntry
 PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 USER_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_USERNAME): TextSelector(TextSelectorConfig(autocomplete="username")),
+        vol.Required(CONF_USERNAME): TextSelector(
+            TextSelectorConfig(type=TextSelectorType.EMAIL, autocomplete="username")
+        ),
         vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR,
     }
 )
@@ -81,16 +83,24 @@ class NetzOoeConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reauth_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
-            errors = await self._validate(entry.data[CONF_USERNAME], user_input[CONF_PASSWORD])
+            username = user_input[CONF_USERNAME].strip()
+            if username != entry.unique_id:
+                await self.async_set_unique_id(username)
+                self._abort_if_unique_id_configured()
+            errors = await self._validate(username, user_input[CONF_PASSWORD])
             if not errors:
                 return self.async_update_reload_and_abort(
-                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                    entry,
+                    unique_id=username,
+                    title=username,
+                    data_updates={CONF_USERNAME: username, CONF_PASSWORD: user_input[CONF_PASSWORD]},
                 )
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD_SELECTOR}),
+            data_schema=self.add_suggested_values_to_schema(
+                USER_SCHEMA, user_input or {CONF_USERNAME: entry.data[CONF_USERNAME]}
+            ),
             errors=errors,
-            description_placeholders={"username": entry.data[CONF_USERNAME]},
         )
 
     @staticmethod

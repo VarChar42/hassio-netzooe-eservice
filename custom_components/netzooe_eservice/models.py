@@ -181,29 +181,34 @@ def _address(raw: dict[str, Any]) -> str:
     return ", ".join(part for part in (street, city) if part)
 
 
-def _period(consumption: dict[str, Any] | None, timerange: dict[str, Any] | None) -> Period | None:
+def _period(consumption: dict[str, Any] | None) -> Period | None:
     if not consumption or not consumption.get("days"):
         return None
-    timerange = timerange or {}
     return Period(
         value=_float(consumption.get("sum")),
         per_day=_float(consumption.get("perDay")),
         days=consumption.get("days"),
-        start=_date(timerange.get("from")),
-        end=_date(timerange.get("to")),
+        start=_date(consumption.get("from")),
+        end=_date(consumption.get("to")),
     )
+
+
+def _trend(raw: dict[str, Any], kind: str) -> tuple[Period | None, Period | None]:
+    trend = next((t for t in raw.get("trends") or [] if t.get("type") == kind), {})
+    return _period(trend.get("consumptionNew")), _period(trend.get("consumptionOld"))
+
+
+def _active_contract(raw: dict[str, Any]) -> dict[str, Any]:
+    contracts = raw.get("contracts") or []
+    return next((c for c in contracts if c.get("active")), contracts[0] if contracts else {})
 
 
 def parse_dashboard(raw: dict[str, Any]) -> tuple[str, list[str]]:
     partners = raw.get("businessPartners") or []
     if not partners or not partners[0].get("businessPartnerNumber"):
         raise ValueError("No business partner in dashboard")
-    accounts = [
-        acc["contractAccountNumber"]
-        for acc in raw.get("contractAccounts", [])
-        if acc.get("active") and acc.get("contractAccountNumber")
-    ]
-    return partners[0]["businessPartnerNumber"], accounts
+    pods = [pod["pod"] for pod in raw.get("podList") or [] if pod.get("podActive") and pod.get("pod")]
+    return partners[0]["businessPartnerNumber"], pods
 
 
 def count_unread(raw: dict[str, Any] | None) -> int:
@@ -212,23 +217,19 @@ def count_unread(raw: dict[str, Any] | None) -> int:
 
 
 def parse_account(raw: dict[str, Any]) -> Account:
-    settings = raw.get("invoiceSettings") or {}
+    contract_account = _active_contract(raw).get("contractAccount") or {}
     account = Account(
-        number=raw.get("contractAccountNumber", ""),
-        description=raw.get("description", ""),
+        number=contract_account.get("contractAccountNumber", ""),
+        description=raw.get("description") or "",
         address=_address(raw.get("address") or {}),
-        paperless=settings["paperless"] == "PAPERLESS" if "paperless" in settings else None,
-        disconnection_notification=bool(raw.get("disconnectionNotification")),
-        invoices=[
-            Invoice(
-                number=inv.get("invoiceNumber", ""),
-                date=_date(inv.get("invoiceDate")),
-                total=_float(inv.get("total")),
-            )
-            for inv in raw.get("invoices") or []
-        ],
+        paperless=None,
+        disconnection_notification=False,
     )
-    if inst := raw.get("installmentAgreement"):
+    agreements = contract_account.get("installmentAgreement") or []
+    if isinstance(agreements, dict):
+        agreements = [agreements]
+    if agreements:
+        inst = agreements[0]
         upcoming = inst.get("installments") or []
         account.installment = Installment(
             amount=_float(inst.get("currentAmount")),
@@ -240,9 +241,9 @@ def parse_account(raw: dict[str, Any]) -> Account:
     return account
 
 
-def _parse_registers(pod: dict[str, Any]) -> list[Register]:
+def _parse_registers(contract: dict[str, Any]) -> list[Register]:
     registers = []
-    for reg in (pod.get("lastReadings") or {}).get("values") or []:
+    for reg in (contract.get("lastReadingsResult") or {}).get("values") or []:
         result = reg.get("newResult") or {}
         unit = {"KWH": "kWh", "KW": "kW"}.get(str(reg.get("unitForCalculatedConsumption")).upper())
         registers.append(
@@ -256,9 +257,9 @@ def _parse_registers(pod: dict[str, Any]) -> list[Register]:
     return registers
 
 
-def _parse_communities(contract: dict[str, Any]) -> list[EnergyCommunity]:
+def _parse_communities(raw: dict[str, Any]) -> list[EnergyCommunity]:
     communities: dict[str, EnergyCommunity] = {}
-    for ts in (contract.get("energyCommunityData") or {}).get("timeslices") or []:
+    for ts in (raw.get("energyCommunityData") or {}).get("timeslices") or []:
         ec_id = ts.get("energyCommunityId")
         if not ec_id:
             continue
@@ -274,55 +275,47 @@ def _parse_communities(contract: dict[str, Any]) -> list[EnergyCommunity]:
     return list(communities.values())
 
 
-def parse_meters(raw: dict[str, Any], account: Account) -> list[Meter]:
-    meters = []
-    for contract in raw.get("contracts") or []:
-        if contract.get("active") is False:
-            continue
-        pod = contract.get("pointOfDelivery") or {}
-        mpan = pod.get("meterPointAdministrationNumber", "")
-        meter_number = (pod.get("meter") or {}).get("meterNumber", "")
-        if not mpan and not meter_number:
-            continue
-        trend = pod.get("monthlyTrend") or {}
-        yearly = pod.get("yearlyTrend") or {}
-        consumptions = contract.get("consumptions") or {}
-        light = str((contract.get("generationData") or {}).get("trafficLightColor", "")).lower()
-        meters.append(
-            Meter(
-                id=mpan or meter_number,
-                mpan=mpan,
-                meter_number=meter_number,
-                contract_account=account.number,
-                contract_number=contract.get("contractNumber", ""),
-                smart_meter_type=contract.get("smartMeterType"),
-                smart_meter_active=bool(pod.get("smartMeterActive")),
-                supplier=(contract.get("supplier") or {}).get("name"),
-                move_in_date=_date(contract.get("moveInDate")),
-                address=account.address,
-                traffic_light=light if light in TRAFFIC_LIGHTS else None,
-                disconnection_notification=account.disconnection_notification
-                or bool(contract.get("disconnectionNotification")),
-                registers=_parse_registers(pod),
-                trend_current=_period(trend.get("consumptionNew"), trend.get("timerangeNew")),
-                trend_previous=_period(trend.get("consumptionOld"), trend.get("timerangeOld")),
-                yearly_current=_period(yearly.get("consumptionNew"), yearly.get("timerangeNew")),
-                yearly_previous=_period(yearly.get("consumptionOld"), yearly.get("timerangeOld")),
-                billing_total=_float(consumptions.get("totalConsumption")) or None,
-                billing_periods=[
-                    Period(
-                        value=_float(p.get("value")),
-                        per_day=_float(p.get("consumptionPerDay")),
-                        days=p.get("nrOfDays"),
-                        start=_date(p.get("from")),
-                        end=_date(p.get("to")),
-                    )
-                    for p in consumptions.get("values") or []
-                ],
-                energy_communities=_parse_communities(contract),
-            )
+def parse_meter(raw: dict[str, Any], account: Account) -> Meter | None:
+    mpan = raw.get("meterPointAdministrationNumber") or ""
+    meter_number = raw.get("actualMeter") or ""
+    if not mpan and not meter_number:
+        return None
+    contract = _active_contract(raw)
+    light = str(raw.get("trafficLightColor") or "").lower()
+    trend_current, trend_previous = _trend(raw, "DAILY")
+    yearly_current, yearly_previous = _trend(raw, "YEARLY")
+    periods = [
+        Period(
+            value=_float(p.get("value")),
+            per_day=_float(p.get("consumptionPerDay")),
+            days=p.get("nrOfDays"),
+            start=_date(p.get("from")),
+            end=_date(p.get("to")),
         )
-    return meters
+        for p in raw.get("consumptions") or []
+    ]
+    return Meter(
+        id=mpan or meter_number,
+        mpan=mpan,
+        meter_number=meter_number,
+        contract_account=account.number,
+        contract_number=contract.get("contractNumber", ""),
+        smart_meter_type=raw.get("suppSmartType"),
+        smart_meter_active=bool(raw.get("smartMeterActive")),
+        supplier=(raw.get("supplier") or {}).get("name"),
+        move_in_date=_date(contract.get("moveinDate")),
+        address=account.address,
+        traffic_light=light if light in TRAFFIC_LIGHTS else None,
+        disconnection_notification=False,
+        registers=_parse_registers(contract),
+        trend_current=trend_current,
+        trend_previous=trend_previous,
+        yearly_current=yearly_current,
+        yearly_previous=yearly_previous,
+        billing_total=sum(p.value for p in periods if p.value is not None) or None,
+        billing_periods=periods,
+        energy_communities=_parse_communities(raw),
+    )
 
 
 def _first_profile(raw: Any) -> dict[str, Any] | None:

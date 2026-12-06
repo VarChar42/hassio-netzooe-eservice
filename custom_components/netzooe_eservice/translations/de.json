@@ -3,23 +3,24 @@
     "step": {
       "user": {
         "title": "NetzOÖ eService",
-        "description": "Melde dich mit deinem NetzOÖ eService Konto an.",
+        "description": "Melde dich mit der E-Mail-Adresse deines NetzOÖ eService Kontos an.",
         "data": {
-          "username": "Benutzername",
+          "username": "E-Mail",
           "password": "Passwort"
         }
       },
       "reauth_confirm": {
         "title": "NetzOÖ eService erneut anmelden",
-        "description": "Das Passwort für {username} ist nicht mehr gültig. Bitte gib das aktuelle Passwort ein.",
+        "description": "NetzOÖ eService hat die gespeicherten Zugangsdaten abgelehnt. Seit Dezember 2026 ist statt des alten Benutzernamens die E-Mail-Adresse erforderlich.",
         "data": {
+          "username": "E-Mail",
           "password": "Passwort"
         }
       }
     },
     "error": {
       "cannot_connect": "Verbindung zu NetzOÖ eService fehlgeschlagen",
-      "invalid_auth": "Benutzername oder Passwort ungültig",
+      "invalid_auth": "E-Mail oder Passwort ungültig",
       "unknown": "Unerwarteter Fehler"
     },
     "abort": {

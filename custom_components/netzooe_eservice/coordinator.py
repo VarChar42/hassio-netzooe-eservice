@@ -35,7 +35,7 @@ from .models import (
     latest_community_value,
     parse_account,
     parse_dashboard,
-    parse_meters,
+    parse_meter,
 )
 
 type NetzOoeConfigEntry = ConfigEntry[NetzOoeCoordinator]
@@ -67,7 +67,7 @@ class NetzOoeCoordinator(DataUpdateCoordinator[NetzOoeData]):
             ) from err
 
     async def _fetch(self) -> NetzOoeData:
-        business_partner, account_numbers = parse_dashboard(await self.client.get_dashboard())
+        business_partner, pods = parse_dashboard(await self.client.get_dashboard())
 
         unread = None
         try:
@@ -76,11 +76,11 @@ class NetzOoeCoordinator(DataUpdateCoordinator[NetzOoeData]):
             LOGGER.debug("Fetching messages failed: %s", err)
 
         accounts, meters = {}, {}
-        for number in account_numbers:
-            raw = await self.client.get_contract_account(business_partner, number)
-            account = parse_account(raw)
-            accounts[account.number] = account
-            for meter in parse_meters(raw, account):
+        for pod in pods:
+            raw = await self.client.get_pod_detail(pod)
+            parsed = parse_account(raw)
+            account = accounts.setdefault(parsed.number, parsed)
+            if meter := parse_meter(raw, account):
                 meters[meter.id] = meter
 
         duplicates = Counter(m.meter_number for m in meters.values())

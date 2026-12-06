@@ -71,9 +71,9 @@ async def test_migrates_v2_unique_ids(
     entity_registry: er.EntityRegistry,
     device_registry: dr.DeviceRegistry,
 ) -> None:
-    raw = load_fixture("contract_account")
-    raw["contracts"] = raw["contracts"][:1]
-    mock_client.get_contract_account.side_effect = lambda bp, acc: raw
+    dashboard = load_fixture("dashboard")
+    dashboard["podList"] = dashboard["podList"][:1]
+    mock_client.get_dashboard.side_effect = lambda: dashboard
     entry = MockConfigEntry(
         domain=DOMAIN, unique_id=USERNAME, data={"username": USERNAME, "password": PASSWORD}, minor_version=1
     )
